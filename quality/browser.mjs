@@ -81,7 +81,12 @@ async function run(width, height, lang) {
   const other = lang === 'ru' ? 'en' : 'ru'
   const detail = width === 390 || width === 1440
   const capture = async (state, fullPage = false) => {
-    if (process.env.QUICK) return
+    if (
+      process.env.QUICK ||
+      (process.env.FINAL_REVIEW &&
+        (!detail || !['menu', 'gallery', 'full', 'success'].includes(state)))
+    )
+      return
     if (touch) await page.waitForTimeout(420) // Allow the native tap highlight to clear.
     const png = await page.screenshot({
       path: `evidence/${name}-${state}.png`,
@@ -182,12 +187,30 @@ async function run(width, height, lang) {
     if (width <= 980) {
       await click('#menu-trigger')
       await focused('#menu [autofocus]')
+      assert.equal(await loc('#menu [aria-current=location]').getAttribute('href'), '#intention')
+      await loc('header [data-lang=en]').evaluate((e) => e.focus())
+      await focused('#menu [autofocus]')
+      assert.ok(
+        await loc('#menu').evaluate(
+          (e) => e.clientHeight === innerHeight && e.scrollWidth <= e.clientWidth,
+        ),
+      )
       if (detail) {
         await capture('menu')
         await audit('menu')
       }
+      await key('Tab')
+      await focused('#menu a[href="#intention"]')
       await key('Escape')
       await focused('#menu-trigger')
+      if (detail) {
+        await click('#menu-trigger')
+        await page.setViewportSize({ width: 1100, height })
+        await page.waitForSelector('#menu:not([open])', { state: 'attached' })
+        await focused('header .brand')
+        await page.setViewportSize({ width, height })
+        console.log('PASS', name, 'resize, inert background, focus return')
+      }
       await click('#menu-trigger')
       await click('#menu a[href="#form"]')
     } else await click('header a[href="#form"]')
@@ -206,15 +229,57 @@ async function run(width, height, lang) {
     await click('#angles [data-step="1"]')
     await click('#profile')
     if (touch && detail) await page.waitForTimeout(420)
-    if (detail) await loc('#form').screenshot({ path: `evidence/${name}-profile.png` })
+    if (detail && !process.env.FINAL_REVIEW && !process.env.QUICK)
+      await loc('#form').screenshot({ path: `evidence/${name}-profile.png` })
     const opener = '#archive button'
     await click(opener)
     await focused('#gallery [autofocus]')
+    await key('Tab')
+    await focused('#gallery [data-step="-1"]')
+    await key('Tab')
+    await key('Tab')
+    await focused('.strip [aria-current=true]')
+    await key('Tab')
+    await focused('#gallery [data-lang=en]')
+    await key('Shift+Tab')
+    await focused('.strip [aria-current=true]')
+    assert.equal(await loc('.strip button').count(), 13)
+    await loc('#gallery .stage img').evaluate((i) => i.decode())
+    await click('.strip button:nth-child(2)')
+    assert.equal(await loc('#gallery .index').textContent(), '02 / 13')
+    await key('Home')
+    assert.equal(await loc('#gallery .index').textContent(), '01 / 13')
     await key('ArrowLeft')
     assert.equal(await loc('#gallery .index').textContent(), '13 / 13')
     await click('#gallery [data-step="1"]')
     for (const shot of frames) {
-      const img = loc('#gallery img')
+      const img = loc('#gallery .stage img')
+      assert.equal(await loc('.strip [aria-current=true]').count(), 1)
+      assert.ok(
+        (await loc('.strip [aria-current=true] img').getAttribute('src')).endsWith(
+          '/' + shot + '-480.webp',
+        ),
+      )
+      assert.ok(
+        await loc('#gallery').evaluate((d) => {
+          const stage = d.querySelector('.stage').getBoundingClientRect()
+          const thumb = d.querySelector('[aria-current=true]').getBoundingClientRect()
+          const image = d.querySelector('.stage img')
+          return (
+            stage.height > 100 &&
+            image.offsetHeight <= stage.height + 1 &&
+            getComputedStyle(image).objectFit === 'contain' &&
+            d.scrollHeight <= d.clientHeight + 1 &&
+            d.scrollWidth <= d.clientWidth + 1 &&
+            thumb.left >= 0 &&
+            thumb.right <= innerWidth + 1 &&
+            [...d.querySelectorAll('button')].every(
+              (b) => b.offsetWidth >= 44 && b.offsetHeight >= 44,
+            )
+          )
+        }),
+        'Gallery geometry: ' + shot,
+      )
       await img.evaluate((i) => i.decode())
       assert.ok((await img.getAttribute('src')).endsWith(`/${shot}.webp`))
       assert.equal(/[а-яё]/i.test(await img.getAttribute('alt')), lang === 'ru')
@@ -229,9 +294,31 @@ async function run(width, height, lang) {
       await capture('gallery')
       await audit('gallery')
     }
+    if (touch && detail) {
+      await loc('#gallery .stage img').evaluate((i) => i.decode())
+      const area = await loc('#gallery .stage').boundingBox()
+      for (const [type, x] of [
+        ['touchStart', 320],
+        ['touchMove', 210],
+        ['touchMove', 70],
+        ['touchEnd', null],
+      ]) {
+        await page.waitForTimeout(70)
+        await cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: x ? [{ x, y: area.y + area.height / 2 }] : [],
+        })
+      }
+      assert.equal(await loc('#gallery .index').textContent(), '03 / 13')
+      console.log('PASS', name, 'touch swipe')
+    }
     await key('Escape')
     await focused(opener)
     const navigation = page.url()
+    assert.equal(
+      (await loc('form button').innerText()).toUpperCase(),
+      lang === 'ru' ? 'ДЕМО-ЗАЯВКА' : 'DEMO REQUEST (LOCAL)',
+    )
     await click('form button')
     await focused('#name')
     assert.equal(await loc('[aria-invalid=true]').count(), 3)

@@ -34,3 +34,13 @@ test('static document works under a subpath and has valid destinations', () => {
   assert.doesNotMatch(html, /<(?:input|select) [^>]*name=/)
   assert.match(html, /form-action 'none'/)
 })
+
+test('local form and gallery keep their accessible static fallback', () => {
+  const html = readFileSync('dist/index.html', 'utf8')
+  assert.match(html, /<button class="cta" disabled>Demo request \(local\)<\/button>/)
+  assert.match(html, /Nothing is sent or saved\./)
+  assert.match(html, /<form autocomplete="off" novalidate>/)
+  assert.match(html, /connect-src 'none'/)
+  assert.equal(html.match(/<dialog /g)?.length, 2)
+  assert.match(html, /class="strip" role="group" aria-label="Gallery thumbnails"/)
+})

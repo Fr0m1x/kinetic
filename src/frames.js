@@ -1,7 +1,7 @@
 export const photos = {
   hero: {
     title: 'The arrival',
-    alt: 'Dark burgundy KINETIC R01 coupe, low front three-quarter view under massive concrete roof near salt flats.',
+    alt: 'Burgundy KINETIC R01 under a concrete canopy, seen from the front at an angle.',
     width: 1672,
     height: 941,
   },

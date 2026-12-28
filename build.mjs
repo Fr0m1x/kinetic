@@ -10,7 +10,7 @@ function photo(key, sizes = '100vw', hero = false) {
 const logo = `<a href="#top" class="brand" aria-label="KINETIC home"><svg aria-hidden="true" viewBox="0 0 33 15">
 <path fill="currentColor" d="M0 15 8 0h5L5 15zM10 15l8-15h5l-8 15z"/><path fill="#d69d80" d="M20 15l8-15h5l-8 15z"/></svg>KINETIC</a>`
 const languages = `<div class="languages" role="group" aria-label="Language" hidden><button data-lang="en" aria-pressed="true" aria-label="EN — English">EN</button><span aria-hidden="true">/</span><button data-lang="ru" aria-pressed="false" aria-label="RU — Russian">RU</button></div>`
-const request = '<a class="cta" href="#request">Request a demo</a>'
+const request = '<a class="cta" href="#request">Demo request (local)</a>'
 const links =
   '<a href="#form">The form</a><a href="#engineering">Engineering</a><a href="#cockpit">Cockpit</a>'
 const controls = (item) =>
@@ -47,11 +47,25 @@ const html = `<!doctype html>
 <nav aria-label="Chapters">${links}</nav>
 ${languages}<div class="wide">${request}</div>
 <button id="menu-trigger" aria-haspopup="dialog" aria-controls="menu" hidden>Menu +</button>
-<noscript><a href="#request">Request a demo</a></noscript>
+<noscript><a href="#request">Demo request (local)</a></noscript>
 </header>
 <dialog id="menu" aria-label="Menu">
 <div class="menu-bar">${logo}${languages}<button autofocus aria-label="Close menu">Close ×</button></div>
-<nav aria-label="Mobile chapters"><a href="#intention">The intention</a>${links}<a href="#archive">Gallery</a>${request}</nav>
+<nav aria-label="Mobile chapters">
+${[
+  ['intention', 'The intention'],
+  ['engineering', 'Engineering'],
+  ['form', 'The form'],
+  ['signature', 'The signature'],
+  ['cockpit', 'Cockpit'],
+  ['materials', 'Materials'],
+  ['motion', 'In motion'],
+  ['road', 'The long way home'],
+  ['archive', 'Gallery'],
+]
+  .map(([id, title], i) => `<a href="#${id}"><span>${number(i + 1)}</span>${title}</a>`)
+  .join('')}
+${request}</nav>
 </dialog>
 <main id="main" tabindex="-1">
 <section id="arrival" aria-labelledby="headline">
@@ -169,7 +183,7 @@ ${frames
 <section id="request">
 <div><p class="label">11 / The next move</p>
 <h2>Make it<br> personal.</h2>
-<p>Register your interest in the R01.<br>A concept experience. Form is local only.</p></div>
+<p>Try the R01 request form.<br>Local demo only. Nothing is sent or saved.</p></div>
 <form autocomplete="off" novalidate>
 <label for="name" class="label">Name</label>
 <input id="name" aria-describedby="name-error" required pattern=".*\\S.*" maxlength="100" placeholder="Your name" ><small id="name-error"></small>
@@ -179,7 +193,7 @@ ${frames
 <select id="interest" aria-describedby="interest-error" required>
 <option value="">Choose experience</option><option value="design">Design walkthrough</option><option value="engineering">Engineering study</option><option value="cockpit">Cockpit tour</option>
 </select><small id="interest-error"></small>
-<button class="cta" disabled>Request a demo</button>
+<button class="cta" disabled>Demo request (local)</button>
 <p role="status">Your details are not sent or stored.</p>
 <noscript>Enable JavaScript to try the local form.</noscript>
 </form>
@@ -190,8 +204,9 @@ ${frames
 <dialog id="gallery" aria-label="R01 gallery">
 <div class="gallery-bar"><span class="label">KINETIC R01</span>${languages}
 <button aria-label="Close gallery" autofocus>Close ×</button></div>
-<div class="stage"></div>
-<div class="controls"><span class="caption" aria-live="polite"></span><div class="steps">${controls('frame')}</div></div>
+<div class="reel"><div class="stage"></div>
+<div class="controls"><span class="caption" aria-live="polite" aria-atomic="true"></span><div class="steps">${controls('frame')}</div></div>
+<div class="strip" role="group" aria-label="Gallery thumbnails"></div></div>
 </dialog>
 </body></html>`
 await mkdir('dist', { recursive: true })

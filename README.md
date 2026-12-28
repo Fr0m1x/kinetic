@@ -1,6 +1,6 @@
 # KINETIC R01 — Beyond the road
 
-A bilingual editorial study of a fictional grand tourer. The figures are illustrative engineering targets. Version 1 is for design review. No deployment job is included.
+A bilingual editorial study of a fictional grand tourer. The figures are illustrative engineering targets. The local demo clears the fields after validation. Only the language preference is stored.
 
 ## Local review
 
@@ -42,6 +42,12 @@ bash quality/security.sh osv
 ```
 
 The three local Semgrep rules cover HTML assignment, dynamic eval and insecure Node TLS settings. Gitleaks checks the working tree and fetched history. OSV-Scanner uses a downloaded database with the npm lockfile. Automated checks have limited coverage. The public-repository workflow uses standard Ubuntu runners and read-only contents access. It retains browser artifacts for five days.
+
+## Release preparation
+
+Pull requests run the quality workflow on the submitted head SHA. The mobile Lighthouse gate requires 90 or higher in each category. Set `FINAL_REVIEW=1` for the smaller screenshot set used in CI. It covers the full page and key interactions at 390 and 1440 in both languages while all six widths still run.
+
+The separate Pages workflow accepts pushes to main or manual runs on main only. It builds the static site into `dist/` with relative asset paths for `/kinetic/`. Only the deploy job receives Pages and identity-token write permissions. The workflow does not enable Pages. Release requires a separate decision to enable GitHub Actions as the Pages source.
 
 ## Credits
 

@@ -16,11 +16,40 @@ const menu = /** @type {HTMLDialogElement} */ (find('#menu'))
 const gallery = /** @type {HTMLDialogElement} */ (find('#gallery'))
 for (const dialog of [menu, gallery]) {
   find('[autofocus]', dialog).onclick = () => dialog.close()
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return
+    const items = [...dialog.querySelectorAll('button,a[href]')].filter(
+      (el) => el instanceof HTMLElement && el.tabIndex >= 0 && el.offsetWidth,
+    )
+    const first = items[0],
+      last = items[items.length - 1]
+    const target = event.shiftKey ? last : first
+    if (
+      document.activeElement === (event.shiftKey ? first : last) &&
+      target instanceof HTMLElement
+    ) {
+      event.preventDefault()
+      target.focus()
+    }
+  })
 }
-find('#menu-trigger').onclick = () => menu.showModal()
+find('#menu-trigger').onclick = () => {
+  const section = [...document.querySelectorAll('main section')].find(
+    (el) => el.getBoundingClientRect().bottom > find('header').offsetHeight + 20,
+  )
+  const href = section?.id === 'arrival' ? '#top' : '#' + (section?.id ?? 'request')
+  for (const link of menu.querySelectorAll('a')) {
+    if (link.hash === href) link.setAttribute('aria-current', 'location')
+    else link.removeAttribute('aria-current')
+  }
+  menu.showModal()
+}
 for (const link of menu.querySelectorAll('a')) link.onclick = () => menu.close()
 matchMedia('(min-width: 981px)').onchange = (e) => {
-  if (e.matches) menu.close()
+  if (e.matches && menu.open) {
+    menu.close()
+    find('header .brand').focus({ preventScroll: true })
+  }
 }
 
 /** @param {HTMLElement} root @param {import('./frames.js').Shot[]} list */
@@ -30,9 +59,40 @@ function makeViewer(root, list) {
   const caption = find('.caption', root)
   const tabs = [...root.querySelectorAll('button[role=tab]')]
   const panel = root.querySelector('[role=tabpanel]')
+  const strip = root.querySelector('.strip')
+  const wash = new Image()
+  if (strip) {
+    wash.className = 'wash'
+    wash.alt = ''
+  }
+  const thumbnails = strip
+    ? list.map((key, i) => {
+        const button = document.createElement('button')
+        const preview = new Image()
+        preview.alt = ''
+        preview.loading = 'lazy'
+        preview.src = `./assets/web/${key}-480.webp`
+        button.append(preview)
+        button.onclick = () => show(i)
+        strip.append(button)
+        return button
+      })
+    : []
   function describe() {
     const photo = photos[list[active]]
-    caption.textContent = `${count(active + 1)} / ${local(photo.title)}`
+    caption.textContent = panel
+      ? `${count(active + 1)} / ${local(photo.title)}`
+      : local(photo.title)
+    thumbnails.forEach((button, i) => {
+      button.ariaLabel = `${count(i + 1)} / ${local(photos[list[i]].title)}`
+      button.tabIndex = i === active ? 0 : -1
+      if (i === active) button.setAttribute('aria-current', 'true')
+      else button.removeAttribute('aria-current')
+    })
+    if (strip) {
+      const current = thumbnails[active]
+      strip.scrollLeft = current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2
+    }
     find('.index', root).textContent = `${count(active + 1)} / ${count(list.length)}`
     const img = stage.querySelector('img:last-child')
     if (img instanceof HTMLImageElement) img.alt = local(photo.alt)
@@ -46,6 +106,8 @@ function makeViewer(root, list) {
       if (index === active) panel?.setAttribute('aria-labelledby', tab.id)
     })
     const key = list[active]
+    if (strip && !wash.isConnected) root.prepend(wash)
+    if (strip) wash.src = `./assets/web/${key}-480.webp`
     const image = new Image()
     image.width = photos[key].width
     image.height = photos[key].height
@@ -100,6 +162,7 @@ function makeViewer(root, list) {
         return
     }
     e.preventDefault()
+    if (strip?.contains(document.activeElement)) thumbnails[active].focus({ preventScroll: true })
     if (tabs.includes(document.activeElement ?? root)) find('[aria-selected=true]', root).focus()
   })
   let startX = 0,
@@ -120,12 +183,15 @@ function makeViewer(root, list) {
 }
 const explorer = makeViewer(find('#angles'), angles)
 const archive = makeViewer(gallery, frames)
+new ResizeObserver(() => {
+  if (gallery.open) archive.describe()
+}).observe(find('.strip', gallery))
 for (const entry of document.querySelectorAll('[data-frame]')) {
   entry.setAttribute('aria-haspopup', 'dialog')
   entry.addEventListener('click', (e) => {
     e.preventDefault()
-    archive.show(Number(entry.getAttribute('data-frame')), 0)
     gallery.showModal()
+    archive.show(Number(entry.getAttribute('data-frame')), 0)
   })
 }
 
@@ -137,7 +203,7 @@ let submitted = false
 function message() {
   status.textContent = local(
     submitted
-      ? 'This is a fictional concept. Your information has not been sent or stored.'
+      ? 'Demo complete. Fields cleared. Your information has not been sent or stored.'
       : 'Your details are not sent or stored.',
   )
 }

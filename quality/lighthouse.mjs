@@ -22,6 +22,9 @@ try {
     console.log(name, Math.round(category.score * 100))
   for (const name of ['largest-contentful-paint', 'cumulative-layout-shift', 'total-blocking-time'])
     console.log(name, lhr.audits[name].displayValue)
+  for (const key of ['performance', 'accessibility', 'best-practices', 'seo']) {
+    if (!(lhr.categories[key]?.score >= 0.9)) throw Error(`Lighthouse ${key} below 90`)
+  }
 } finally {
   await chrome?.kill()
   server.close()

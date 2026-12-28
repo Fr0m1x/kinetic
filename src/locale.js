@@ -10,7 +10,11 @@ const copy = {
   'The form': 'Кузов',
   Engineering: 'Инженерия',
   Cockpit: 'Салон',
-  'Request a demo': 'Запросить показ',
+  'Demo request (local)': 'Демо-заявка',
+  'Gallery thumbnails': 'Миниатюры галереи',
+  'The signature': 'Почерк',
+  Materials: 'Материалы',
+  'The long way home': 'Дальний путь домой',
   Language: 'Язык',
   'EN — English': 'EN — Английский',
   'RU — Russian': 'RU — Русский',
@@ -87,9 +91,9 @@ const copy = {
   '11 / The next move': '11 / Следующий шаг',
   'Make it': 'Ваш',
   'personal.': 'выбор.',
-  'Register your interest in the R01.': 'Хотите познакомиться с R01 поближе?',
-  'A concept experience. Form is local only.':
-    'Это демоверсия. Форма работает только на устройстве.',
+  'Try the R01 request form.': 'Попробуйте заполнить заявку на показ R01.',
+  'Local demo only. Nothing is sent or saved.':
+    'Это демоверсия. Данные не отправляются и не сохраняются.',
   Name: 'Имя',
   'Your name': 'Ваше имя',
   Email: 'Электронная почта',
@@ -100,8 +104,8 @@ const copy = {
   'Engineering study': 'Инженерные решения',
   'Cockpit tour': 'Знакомство с салоном',
   'Your details are not sent or stored.': 'Мы не отправляем и не сохраняем ваши данные.',
-  'This is a fictional concept. Your information has not been sent or stored.':
-    'Это вымышленный концепт. Ваши данные не отправлены и не сохранены.',
+  'Demo complete. Fields cleared. Your information has not been sent or stored.':
+    'Проверка пройдена. Поля очищены. Данные не отправлены и не сохранены.',
   'Enter your name.': 'Введите имя.',
   'Enter a valid email address.': 'Укажите корректный адрес электронной почты.',
   'Choose an experience.': 'Выберите тему показа.',
@@ -118,7 +122,7 @@ const copy = {
 const shots = {
   hero: [
     'Первая встреча',
-    'Гранатовый KINETIC R01 у солончака под бетонным навесом, вид спереди в три четверти.',
+    'Бордовый KINETIC R01 под бетонным навесом, вид спереди в три четверти.',
   ],
   'hero-mobile': ['Под сводом', 'KINETIC R01 целиком на фоне тёмного потолка ангара.'],
   front: ['Спереди', 'R01 спереди. По три световые полосы с каждой стороны.'],
@@ -201,7 +205,23 @@ export function setupLanguages(refresh) {
   for (const button of buttons)
     button.addEventListener('click', () => {
       const lang = button.getAttribute('data-lang') ?? 'en'
+      const marker = document.querySelector('header')?.offsetHeight ?? 0
+      const section = [...document.querySelectorAll('main section')].find(
+        (el) => el.getBoundingClientRect().bottom > marker + 1,
+      )
+      const offset = section
+        ? (marker - section.getBoundingClientRect().top) / section.clientHeight
+        : 0
       set(lang)
+      if (section && scrollY > 0) {
+        const restore = () =>
+          scrollBy({
+            top: section.getBoundingClientRect().top + offset * section.clientHeight - marker,
+            behavior: 'instant',
+          })
+        restore()
+        document.fonts.ready.then(restore)
+      }
       try {
         localStorage.setItem('kinetic.language', lang)
       } catch {
