@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-prefix="$PWD/quality/native/.toolkit"
+prefix="${RUNNER_TEMP:-${XDG_CACHE_HOME:-$HOME/.cache}}/kinetic-r01-scanners"
 export PATH="$prefix/bin:$prefix/python/bin:$PATH" PYTHONPATH="$prefix/python"
 export XDG_CACHE_HOME="$prefix/cache" XDG_CONFIG_HOME="$prefix/config"
 export SEMGREP_SETTINGS_FILE="$prefix/config/semgrep.yml" SEMGREP_SEND_METRICS=off
