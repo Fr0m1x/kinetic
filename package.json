@@ -1,0 +1,22 @@
+{
+  "name": "kinetic-r01",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node quality/server.mjs",
+    "test": "node --test quality/unit.test.mjs",
+    "lint": "biome lint src build.mjs quality/*.mjs",
+    "typecheck": "tsc --allowJs --checkJs --noEmit --target es2022 --module nodenext --strict src/*.js",
+    "qa": "node quality/browser.mjs",
+    "lighthouse": "node quality/lighthouse.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "axe-core": "4.14.1",
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "13.9.1",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2"
+  }
+}
