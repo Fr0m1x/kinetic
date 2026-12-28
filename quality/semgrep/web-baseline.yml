@@ -1,0 +1,23 @@
+# Narrow illustrative baseline for JavaScript/TypeScript. Not comprehensive SAST.
+rules:
+  - id: risky-innerhtml
+    message: Review HTML assignment for untrusted input. Prefer textContent or a vetted sanitizer.
+    languages: [javascript, typescript]
+    severity: WARNING
+    pattern: $EL.innerHTML = $VALUE
+    metadata:
+      cwe: CWE-79
+  - id: no-dynamic-eval
+    message: Avoid eval. Review any retained use and use safer parsing.
+    languages: [javascript, typescript]
+    severity: ERROR
+    pattern: eval($VALUE)
+    metadata:
+      cwe: CWE-95
+  - id: no-insecure-tls-process-env
+    message: Do not disable Node TLS certificate validation.
+    languages: [javascript, typescript]
+    severity: ERROR
+    pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+    metadata:
+      cwe: CWE-295

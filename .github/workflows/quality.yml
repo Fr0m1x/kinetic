@@ -1,0 +1,84 @@
+name: R01 quality
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quality-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Record tested revision
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD | tee evidence/commit.txt
+          test "$(cat evidence/commit.txt)" = "$REVISION"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run lint && npm run typecheck && npm run build && npm test
+      - name: Select a sandbox-compatible Chromium
+        shell: bash
+        run: |
+          if ./node_modules/.bin/playwright install --no-shell chromium &&
+            node --input-type=module -e "import {chromium} from 'playwright'; const b = await chromium.launch({channel:'chromium',chromiumSandbox:true}); await b.close()"; then
+            browser="$(node -p "require('playwright').chromium.executablePath()")"
+          else
+            browser="$(command -v google-chrome)"
+          fi
+          "$browser" --version
+          echo "CHROME_PATH=$browser" >> "$GITHUB_ENV"
+      - name: Chromium journeys, screenshots and axe
+        shell: bash
+        run: |
+          mkdir -p evidence
+          FINAL_REVIEW=1 npm run qa 2>&1 | tee evidence/chromium.log
+      - name: Lighthouse mobile
+        if: always() && hashFiles('dist/index.html') != ''
+        shell: bash
+        run: |
+          npm run lighthouse 2>&1 | tee evidence/lighthouse.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: r01-${{ github.event.pull_request.head.sha || github.sha }}
+          path: evidence/
+          retention-days: 5
+          if-no-files-found: error
+  security:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - run: bash quality/native/setup.sh
+      - run: bash quality/security.sh semgrep
+        if: always()
+      - run: bash quality/security.sh gitleaks
+        if: always()
+      - run: bash quality/security.sh osv
+        if: always()
+      - name: Verify Pages action pins against official release tags
+        if: always()
+        run: bash quality/verify-pages.sh
