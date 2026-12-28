@@ -16,9 +16,9 @@ const links =
 const controls = (item) =>
   `<button data-step="-1" aria-label="Previous ${item}">←</button><span class="index">01 / ${item === 'angle' ? '04' : '13'}</span><button data-step="1" aria-label="Next ${item}">→</button>`
 const metrics = [
-  ['2.9', 'Sec / 0–100 km/h', 'Acceleration'],
-  ['610', 'kW / peak output', 'Twin-motor drive'],
-  ['1,480', 'kg / target mass', 'Target curb weight'],
+  ['2.9', 's', '0–100 km/h', 'Time from a standing start to 100 km/h.'],
+  ['610', 'kW', 'Peak output', 'Combined peak power of the two motors.'],
+  ['1,480', 'kg', 'Curb mass', 'Weight ready for the road, without occupants.'],
 ]
 const html = `<!doctype html>
 <html lang="en">
@@ -30,7 +30,7 @@ const html = `<!doctype html>
 <meta name="description" content="Explore the KINETIC R01, a fictional twin-motor grand tourer. See the exterior from four angles, step inside the cockpit and follow the road.">
 <meta name="theme-color" content="#181816">
 <meta property="og:title" content="KINETIC R01 — Beyond the road">
-<meta property="og:description" content="A grand tourer for the way you feel. A fictional automotive concept.">
+<meta property="og:description" content="For every bend and the miles between. A fictional automotive concept.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://fr0m1x.github.io/kinetic/">
 <meta property="og:image" content="https://fr0m1x.github.io/kinetic/assets/og-adobe.png">
@@ -61,25 +61,36 @@ ${photo('hero', '100vw', true)}</picture>
 <div class="title">
 <p class="label"><span class="wide">001 &nbsp;—&nbsp; KINETIC R01 / Concept</span><span class="narrow">001 / KINETIC R01</span></p>
 <h1 id="headline"><span>Beyond</span> <span>the road.</span></h1>
-<p>A grand tourer for the way you feel.</p>
+<p>For every bend and the miles between.</p>
 </div></div>
-<div class="chapter"><p class="label">Frame 01 &nbsp;/&nbsp; The arrival</p><a class="cta" href="#intention">Explore the R01</a></div>
+<div class="chapter"><p><strong>R01</strong><span class="label">Twin-motor grand tourer</span></p><a class="cta" href="#intention">Explore the R01</a></div>
 </section>
 <section id="intention">
 <p class="label">02 / The intention</p>
-<h2>The road is<br> not the limit.</h2>
-<p>We make one machine for one feeling: the moment the world falls away. R01 is a study in precision, restraint and movement.</p>
+<h2>A grand tourer has two rhythms.</h2>
+<p>There’s the instant you turn into a bend. Then there are the hours between towns. We imagined the R01 as a two-seat, twin-motor GT for drivers who savour both.</p>
 </section>
 <section id="engineering" class="dark">
-<p class="label">03 / Engineered for the feeling <span class="wide">01 &nbsp;·&nbsp; Engineering study</span></p>
-<h2>Measured <br class="narrow">in motion.</h2>
-<dl>${metrics.map(([value, unit, label]) => `<div><dt><span class="label">${unit}</span><span class="wide">${label}</span></dt><dd>${value}</dd></div>`).join('')}</dl>
+<div class="study">
+<h2 class="label">03 / R01 engineering</h2>
+<p>Design targets for a fictional vehicle. No road tests.</p>
+</div>
 ${photo('profile')}
-<p class="label disclaimer"><span class="wide">Illustrative engineering targets &nbsp;·&nbsp; Fictional vehicle, not verified results</span><span class="narrow">Fictional engineering targets</span></p>
+<dl>${metrics
+  .map(
+    ([value, unit, label, description]) => `<div>
+<dt><span class="label">${label}</span><span>${description}</span></dt>
+<dd><span>${value}</span> <small>${unit}</small></dd>
+</div>`,
+  )
+  .join('')}</dl>
 </section>
 <section id="form">
 <p class="label">04 / Explore the form</p>
-<h2>Sculpted <br class="narrow">by air.</h2>
+<div class="proportions">
+<h2>One line.<br>Four views.</h2>
+<p>Follow the shoulder from the edge of the headlamp to the rear wheel. Seen in profile, it draws the low nose and the high rear haunch into a single line.</p>
+</div>
 <div id="angles">
 <div id="view" role="tabpanel" aria-labelledby="studio" tabindex="0">
 <div class="stage">${photo('studio', '92vw')}</div>
@@ -88,39 +99,53 @@ ${photo('profile')}
 <div role="tablist" aria-label="Exterior angle" hidden>
 ${angles.map((key, i) => `<button role="tab" id="${key}" aria-controls="view" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${number(i)} / ${key}</button>`).join('')}
 </div></div>
-<p>A continuous shoulder line. A recessed intake. A silhouette that looks in motion even when still.</p>
 </section>
 <section id="signature">
-<p class="label">05 / The signature</p>
-<div>${['detail', 'wheel'].map((key, i) => `<figure>${photo(key, `(max-width:700px) 90vw, ${i ? 37 : 55}vw`)}<figcaption class="label">${number(i)} / ${photos[key].title}</figcaption></figure>`).join('')}</div>
-<h2>Nothing accidental.</h2>
+<h2 class="label">05 / The signature</h2>
+<figure class="lamps">
+${photo('detail', '(max-width:700px) 100vw, 61vw')}
+<figcaption><h3>Three blades of light.</h3>
+<p>Three bright strokes cut across the dark housing. At dusk, they trace the face of the R01 before you can see the body.</p></figcaption>
+</figure>
+<figure class="wheel">
+${photo('wheel', '(max-width:700px) 75vw, 32vw')}
+<figcaption><h3>Six spokes.</h3>
+<p>Each broad spoke leans into the next. Even at rest, the wheel suggests a direction of travel.</p></figcaption>
+</figure>
 </section>
 <section id="cockpit" class="dark">
+<div class="threshold">
 <p class="label">06 / The cockpit</p>
-<h2>The world, <br class="narrow">outside.</h2>
-<div class="cabin">
-${photo('interior', '(max-width:700px) 100vw, 64vw')}
-<div>${photo('dashboard', '(max-width:700px) 90vw, 28vw')}
-<p>A cabin drawn around the driver.<br>No distraction. No excess.</p>
-<p class="label"><span class="wide">Bespoke / </span>Garnet leather<span class="narrow"> / Brushed titanium</span></p>
-</div></div>
+<h2>Take the driver’s seat.</h2>
+</div>
+${photo('interior')}
+<div class="driver">
+${photo('dashboard', '(max-width:700px) 84vw, 46vw')}
+<p>The three blades of light reappear inside. A thin copper line carries your eye from the door, past the wheel and across the dash.</p>
+</div>
 </section>
-<section id="materials">
-<p class="label">07 / Material truth</p>
-<div>${photo('materials', '(max-width:700px) 90vw, 48vw')}
-<div><h2>Touch the<br> thought.</h2>
-<p>Brushed titanium. Open carbon weave.<br>Deep garnet leather, stitched by hand.<br>Real surfaces, honest texture.</p></div></div>
+<section id="materials" class="dark">
+<div>
+<p class="label">07 / Materials</p>
+<h2>Under your fingertips.</h2>
+<p>Your hand leaves the leather rim and settles on the ridged metal dial. Next to it, three selectors rise from the dark weave of the console.</p>
+</div>
+${photo('materials', '(max-width:700px) 100vw, 58vw')}
 </section>
 <section id="motion" class="dark">
-${photo('motion', '(max-width:700px) 194vw, 100vw')}
-<p class="label">08 / The moment</p>
-<h2>Stillness is only <br class="narrow">the beginning.</h2>
+${photo('motion')}
+<div class="apex">
+<p class="label">08 / R01 in motion</p>
+<h2>Into the bend.</h2>
+</div>
 </section>
 <section id="road">
-<div><p class="label">09 / The long way home</p>
-<h2><span class="wide">Take the<br>road less<br>expected.</span><span class="narrow">Take the road<br>less expected.</span></h2>
-<p class="wide">The point is never just where you arrive. It is the way the road changes you along the way.</p></div>
-${photo('road', '(max-width:700px) 90vw, 65vw')}
+<div>
+<p class="label">09 / The long way home</p>
+<h2>We took the coast.</h2>
+<p>The direct road cuts inland. We stayed by the water, where the headlands hide the next turn. Each time the sea came back into view, the light had changed.</p>
+</div>
+${photo('road', '(max-width:700px) 100vw, 63vw')}
 </section>
 <section id="archive">
 <p class="label">10 / The archive</p>
