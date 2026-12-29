@@ -12,7 +12,7 @@ const logo = `<a href="#top" class="brand" aria-label="KINETIC home"><svg aria-h
 const languages = `<div class="languages" role="group" aria-label="Language" hidden><button data-lang="en" aria-pressed="true" aria-label="EN — English">EN</button><span aria-hidden="true">/</span><button data-lang="ru" aria-pressed="false" aria-label="RU — Russian">RU</button></div>`
 const request = '<a class="cta" href="#request">Demo request (local)</a>'
 const links =
-  '<a href="#form">The form</a><a href="#engineering">Engineering</a><a href="#cockpit">Cockpit</a>'
+  '<a href="#engineering">Engineering</a><a href="#form">The form</a><a href="#cockpit">Cockpit</a>'
 const controls = (item) =>
   `<button data-step="-1" aria-label="Previous ${item}">←</button><span class="index">01 / ${item === 'angle' ? '04' : '13'}</span><button data-step="1" aria-label="Next ${item}">→</button>`
 const metrics = [

@@ -59,6 +59,65 @@ async function motionAndFallback() {
   console.log('PASS motion, angle transition, metrics and no-script content')
 }
 
+// Cold navigation and a controlled in-flight request, without forcing eager loading.
+async function slowImages() {
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion })
+    const release = Promise.withResolvers()
+    try {
+      await page.route(/\/interior(-\d+)?\.webp$/, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        await route.continue()
+      })
+      await page.goto(`${url}#cockpit`)
+      await page.waitForFunction(() => {
+        const image = document.querySelector('#cockpit > img')
+        const box = image.getBoundingClientRect()
+        return box.top < innerHeight && box.bottom > 0 && image.naturalWidth > 0
+      })
+      await page.locator('#cockpit > img').evaluate((image) => image.decode())
+
+      // Jump through the actual menu and keep the first new angle pending.
+      await page.locator('#menu-trigger').click()
+      await page.locator('#menu a[href="#form"]').click()
+      await page.waitForFunction(() => {
+        const image = document.querySelector('#angles .stage img')
+        return image.getBoundingClientRect().top < innerHeight && image.naturalWidth > 0
+      })
+      await page.locator('#studio').focus()
+      const current = page.locator('#angles .stage img:last-child')
+      await current.evaluate((image) => image.decode())
+      const front = /\/front(-\d+)?\.webp$/
+      await page.route(front, async (route) => {
+        await release.promise
+        await route.continue()
+      })
+      const requested = page.waitForRequest(front, { timeout: 5000 })
+      await page.keyboard.press('ArrowRight')
+      await requested
+      assert.ok((await current.getAttribute('src')).endsWith('/studio.webp'))
+      assert.ok(await current.evaluate((img) => img.complete && img.naturalWidth > 0))
+      await page.keyboard.press('ArrowRight')
+      await page.waitForSelector('#angles .stage:not([aria-busy]) img[src$="/profile.webp"]')
+      const response = page.waitForResponse(front, { timeout: 5000 })
+      release.resolve()
+      await (await response).finished()
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      )
+      assert.ok((await current.getAttribute('src')).endsWith('/profile.webp'))
+      assert.equal(await page.locator('#profile').getAttribute('aria-selected'), 'true')
+      assert.ok(await page.locator('#profile').evaluate((el) => el === document.activeElement))
+      if (reducedMotion === 'reduce')
+        assert.equal(await current.evaluate((el) => el.getAnimations().length), 0)
+      console.log('PASS cockpit deep link, delayed frame, rapid selection, focus', reducedMotion)
+    } finally {
+      release.resolve()
+      await page.close()
+    }
+  }
+}
+
 async function run(width, height, lang) {
   const touch = width <= 768
   const page = await browser.newPage({
@@ -131,12 +190,21 @@ async function run(width, height, lang) {
     await focused('main')
     await click(`header [data-lang=${lang}]`)
     assert.equal(await loc('html').getAttribute('lang'), lang)
-    await page.evaluate(async () => {
+    await page.evaluate(async (review) => {
       await document.fonts.ready
+      if (review) {
+        for (const image of document.querySelectorAll('main img')) {
+          if (!image.getClientRects().length) continue
+          image.scrollIntoView({ block: 'center', behavior: 'instant' })
+          await new Promise((resolve) => requestAnimationFrame(resolve))
+          if (!image.complete) image.loading = 'eager'
+          await image.decode()
+        }
+      }
       for (const image of document.images) image.loading = 'eager'
       await Promise.all([...document.images].map((image) => image.decode()))
       scrollTo(0, 0)
-    })
+    }, detail)
     const stats = await page.evaluate(() => ({
       width: document.documentElement.clientWidth,
       height: document.documentElement.scrollHeight,
@@ -219,7 +287,7 @@ async function run(width, height, lang) {
     for (const angle of angles) {
       const chosen = loc('#angles [aria-selected=true]')
       assert.equal(await chosen.getAttribute('id'), angle)
-      await loc('#angles img').evaluate((i) => i.decode())
+      await loc('#angles .stage:not([aria-busy]) img').evaluate((i) => i.decode())
       assert.ok((await loc('#angles img').getAttribute('src')).endsWith(`/${angle}.webp`))
       await key('ArrowRight')
     }
@@ -251,13 +319,15 @@ async function run(width, height, lang) {
     assert.equal(await loc('#gallery .index').textContent(), '01 / 13')
     await key('ArrowLeft')
     assert.equal(await loc('#gallery .index').textContent(), '13 / 13')
+    await page.waitForSelector('#gallery .stage:not([aria-busy]) img')
     await click('#gallery [data-step="1"]')
     for (const shot of frames) {
+      await page.waitForSelector('#gallery .stage:not([aria-busy]) img')
       const img = loc('#gallery .stage img')
       assert.equal(await loc('.strip [aria-current=true]').count(), 1)
       assert.ok(
         (await loc('.strip [aria-current=true] img').getAttribute('src')).endsWith(
-          '/' + shot + '-480.webp',
+          `/${shot}-480.webp`,
         ),
       )
       assert.ok(
@@ -278,7 +348,7 @@ async function run(width, height, lang) {
             )
           )
         }),
-        'Gallery geometry: ' + shot,
+        `Gallery geometry: ${shot}`,
       )
       await img.evaluate((i) => i.decode())
       assert.ok((await img.getAttribute('src')).endsWith(`/${shot}.webp`))
@@ -291,6 +361,7 @@ async function run(width, height, lang) {
     assert.equal(await loc('#gallery .index').textContent(), '02 / 13')
     await click(`#gallery [data-lang=${lang}]`)
     if (detail) {
+      await page.waitForSelector('#gallery .stage:not([aria-busy]) img')
       await capture('gallery')
       await audit('gallery')
     }
@@ -344,8 +415,27 @@ async function run(width, height, lang) {
       await loc('[role=status]').innerText(),
       lang === 'ru' ? /не отправлены и не сохранены/ : /not been sent or stored/,
     )
-    if (detail) await capture('success')
     assert.equal(requests.length, before)
+    for (const language of [other, lang]) {
+      await click(`header [data-lang=${language}]`)
+      assert.equal(await loc('form [aria-invalid]').count(), 0)
+      assert.deepEqual(await loc('form small').allTextContents(), ['', '', ''])
+      assert.match(
+        await loc('[role=status]').innerText(),
+        language === 'ru' ? /Проверка пройдена/ : /Demo complete/,
+      )
+    }
+    if (detail) await capture('success')
+    await loc('#name').fill('Test')
+    assert.match(
+      await loc('[role=status]').innerText(),
+      lang === 'ru' ? /Мы не отправляем/ : /Your details are not sent/,
+    )
+    await click('form button')
+    await focused('#email')
+    assert.equal(await loc('form [aria-invalid=true]').count(), 2)
+    assert.equal(/[а-яё]/i.test(await loc('#email-error').innerText()), lang === 'ru')
+    console.log('PASS', name, 'localized success after reset, fresh validation')
     assert.deepEqual(await page.evaluate(() => ({ ...localStorage })), { 'kinetic.language': lang })
     assert.ok(requests.every(([m, u]) => m === 'GET' && u.startsWith(url)))
     await page.reload()
@@ -363,6 +453,12 @@ async function run(width, height, lang) {
 }
 try {
   await motionAndFallback()
+  try {
+    await slowImages()
+  } catch (error) {
+    console.error(error)
+    failures.push('slow images')
+  }
   for (const [w, h] of sizes) {
     if (process.env.WIDTHS && !process.env.WIDTHS.split(',').includes(String(w))) continue
     for (const lang of ['en', 'ru']) {

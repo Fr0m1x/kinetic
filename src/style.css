@@ -285,6 +285,7 @@
     color: var(--asphalt);
   }
   #menu-trigger {
+    min-width: 44px;
     display: none;
   }
   footer {
@@ -584,6 +585,13 @@
   }
   [role="tab"]:focus-visible {
     z-index: 1;
+  }
+  [role="tab"][aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 1em 0;
+    height: 2px;
+    background: var(--copper);
   }
   [aria-selected="false"]:hover {
     background: var(--stone);
@@ -907,6 +915,20 @@
     flex-direction: column;
     padding: 1.6dvh var(--edge) max(2dvh, env(safe-area-inset-bottom));
   }
+  .strip img {
+    height: 100%;
+    opacity: 0.64;
+  }
+  .strip button:is([aria-current], :hover, :focus-visible) img {
+    opacity: 1;
+  }
+  .strip [aria-current]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--copper);
+    border-bottom-width: 4px;
+  }
   #menu nav a:not(.cta) {
     border-top: 1px solid #49433f;
     flex: 1;
@@ -1035,20 +1057,6 @@
     height: clamp(44px, 4vw, 68px);
     position: relative;
   }
-  .strip img {
-    height: 100%;
-    opacity: 0.64;
-  }
-  .strip button:is([aria-current], :hover, :focus-visible) img {
-    opacity: 1;
-  }
-  .strip [aria-current]::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border: 2px solid var(--copper);
-    border-bottom-width: 4px;
-  }
   .strip button:focus-visible {
     outline-offset: 2px;
     box-shadow: none;
@@ -1131,7 +1139,8 @@
         font-size: 20.5px;
       }
       .label {
-        font-size: clamp(10px, 2.55vw, 13px);
+        font-size: clamp(11px, 3.08vw, 13px);
+        letter-spacing: 0.065em;
       }
       .cta {
         font-size: 13px;
@@ -1198,7 +1207,7 @@
         height: calc((100vw - 2 * var(--edge)) * 0.5628);
       }
       .controls {
-        font-size: 11px;
+        font-size: 12px;
         letter-spacing: 0;
         padding: 0 0 0 10px;
         min-height: 44px;
@@ -1340,10 +1349,9 @@
       }
       .chapter .label {
         padding-left: 12px;
-        font-size: 10px;
+        font-size: clamp(10px, 2.85vw, 12px);
       }
       .chapter .label:lang(ru) {
-        font-size: 10px;
         letter-spacing: 0.01em;
       }
       .chapter {
