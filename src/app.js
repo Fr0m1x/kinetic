@@ -37,7 +37,7 @@ find('#menu-trigger').onclick = () => {
   const section = [...document.querySelectorAll('main section')].find(
     (el) => el.getBoundingClientRect().bottom > find('header').offsetHeight + 20,
   )
-  const href = section?.id === 'arrival' ? '#top' : '#' + (section?.id ?? 'request')
+  const href = section?.id === 'arrival' ? '#top' : `#${section?.id ?? 'request'}`
   for (const link of menu.querySelectorAll('a')) {
     if (link.hash === href) link.setAttribute('aria-current', 'location')
     else link.removeAttribute('aria-current')
@@ -55,6 +55,8 @@ matchMedia('(min-width: 981px)').onchange = (e) => {
 /** @param {HTMLElement} root @param {import('./frames.js').Shot[]} list */
 function makeViewer(root, list) {
   let active = 0
+  let displayed = 0
+  let revision = 0
   const stage = find('.stage', root)
   const caption = find('.caption', root)
   const tabs = [...root.querySelectorAll('button[role=tab]')]
@@ -95,45 +97,68 @@ function makeViewer(root, list) {
     }
     find('.index', root).textContent = `${count(active + 1)} / ${count(list.length)}`
     const img = stage.querySelector('img:last-child')
-    if (img instanceof HTMLImageElement) img.alt = local(photo.alt)
+    if (img instanceof HTMLImageElement) img.alt = local(photos[list[displayed]].alt)
   }
-  /** @param {number} i @param {number} [direction] */
-  function show(i, direction = i - active) {
+  /** @param {number} i */
+  function select(i) {
     active = cycle(i, list.length)
     tabs.forEach((tab, index) => {
       tab.setAttribute('aria-selected', String(index === active))
       tab.setAttribute('tabindex', index === active ? '0' : '-1')
       if (index === active) panel?.setAttribute('aria-labelledby', tab.id)
     })
+    describe()
+  }
+  /** @param {number} i @param {number} [direction] */
+  async function show(i, direction = i - active) {
+    const request = ++revision
+    select(i)
     const key = list[active]
+    const previous = stage.querySelector('img:last-child')
+    if (active === displayed && previous instanceof HTMLImageElement && previous.naturalWidth) {
+      stage.removeAttribute('aria-busy')
+      return
+    }
     if (strip && !wash.isConnected) root.prepend(wash)
-    if (strip) wash.src = `./assets/web/${key}-480.webp`
     const image = new Image()
     image.width = photos[key].width
     image.height = photos[key].height
     image.sizes = panel ? '92vw' : '100vw'
     image.srcset = sources(key)
     image.src = `./assets/web/${key}.webp`
-    const previous = stage.querySelector('img:last-child')
+    // Keep the last decoded photo on screen while the user moves through the list.
+    stage.setAttribute('aria-busy', 'true')
+    try {
+      await image.decode()
+    } catch {
+      if (request !== revision) return
+      stage.removeAttribute('aria-busy')
+      if (previous) {
+        const focused = document.activeElement
+        select(displayed)
+        if (tabs.includes(focused ?? root)) find('[aria-selected=true]', root).focus()
+        if (strip?.contains(focused)) thumbnails[displayed].focus()
+      }
+      return
+    }
+    if (request !== revision) return
+    displayed = active
+    image.alt = local(photos[key].alt)
+    if (strip) wash.src = `./assets/web/${key}-480.webp`
     stage.replaceChildren(image)
-    describe()
+    stage.removeAttribute('aria-busy')
     if (previous && direction && !reduced.matches) {
+      // Finish the interrupted reveal before using its photo as the next backdrop.
+      for (const animation of previous.getAnimations()) animation.finish()
       previous.setAttribute('aria-hidden', 'true')
       stage.prepend(previous)
+      const clipPath = direction > 0 ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)'
+      const reveal = image.animate([{ clipPath }, { clipPath: 'inset(0 0 0 0)' }], {
+        duration: panel ? 220 : 340,
+        easing: ease,
+      })
       const remove = () => previous.remove()
-      image.decode().then(() => {
-        if (stage.lastChild !== image) return
-        const clipPath = direction > 0 ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)'
-        image
-          .animate(
-            [
-              { clipPath, opacity: 0.6 },
-              { clipPath: 'inset(0 0 0 0)', opacity: 1 },
-            ],
-            { duration: 340, easing: ease },
-          )
-          .finished.then(remove, remove)
-      }, remove)
+      reveal.finished.then(remove, remove)
     }
   }
   for (const button of root.querySelectorAll('button[data-step]')) {
@@ -224,6 +249,7 @@ form.onsubmit = (e) => {
     return
   }
   form.reset()
+  for (const field of fields) field.removeAttribute('aria-invalid')
   submitted = true
   message()
 }
